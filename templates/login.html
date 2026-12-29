@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXORA AI — Sign In</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="auth-body">
+  <canvas id="bg"></canvas>
+
+  <main class="card tilt auth-card">
+    <div class="brand">NEXORA <span>AI</span></div>
+    <p class="muted">Online Assessment Platform</p>
+
+    <div class="tabs">
+      <button class="tab active" data-role="student">Student</button>
+      <button class="tab" data-role="faculty">Faculty</button>
+    </div>
+
+    <form id="authForm">
+      <input id="fullName" class="hidden" placeholder="Full name">
+      <input id="email" type="email" placeholder="Email address" required>
+      <input id="password" type="password" placeholder="Password (min 6 characters)" required>
+      <button class="btn primary wide" id="submitBtn" type="submit">Sign In</button>
+    </form>
+
+    <p class="center muted"><a href="#" id="toggleMode">Don't have an account? Sign up</a></p>
+    <p id="msg" class="msg"></p>
+  </main>
+
+  <script src="/static/js/background.js"></script>
+  <script>
+    let role = 'student';
+    let mode = 'login';
+    const $ = id => document.getElementById(id);
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        role = tab.dataset.role;
+        $('msg').textContent = '';
+      };
+    });
+
+    $('toggleMode').onclick = e => {
+      e.preventDefault();
+      mode = mode === 'login' ? 'signup' : 'login';
+      render();
+    };
+
+    function render() {
+      const signup = mode === 'signup';
+      $('fullName').classList.toggle('hidden', !signup);
+      $('submitBtn').textContent = signup ? 'Create Account' : 'Sign In';
+      $('toggleMode').textContent = signup ? 'Already have an account? Sign in' : "Don't have an account? Sign up";
+    }
+
+    $('authForm').onsubmit = async e => {
+      e.preventDefault();
+      const msg = $('msg');
+      msg.className = 'msg';
+      msg.textContent = 'Please wait...';
+
+      const body = mode === 'signup'
+        ? { full_name: $('fullName').value, email: $('email').value, password: $('password').value, role }
+        : { email: $('email').value, password: $('password').value, role };
+
+      try {
+        const res = await fetch(mode === 'signup' ? '/api/signup' : '/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Something went wrong');
+
+        if (mode === 'signup') {
+          msg.classList.add('success');
+          msg.textContent = data.message;
+          mode = 'login';
+          render();
+        } else {
+          location.href = data.redirect;
+        }
+      } catch (err) {
+        msg.classList.add('error');
+        msg.textContent = err.message;
+      }
+    };
+
+    render();
+  </script>
+</body>
+</html>

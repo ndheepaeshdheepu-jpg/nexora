@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXORA AI — Portal</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body data-role="{{ role }}">
+  <canvas id="bg"></canvas>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">NEXORA <span>AI</span></div>
+      <div class="portal-tag" id="portalTag"></div>
+      <nav id="nav"></nav>
+      <div class="who">
+        <div id="whoName"></div>
+        <small id="whoEmail"></small>
+      </div>
+      <button class="btn ghost wide" id="logoutBtn">Sign out</button>
+    </aside>
+
+    <main id="main" class="main"></main>
+  </div>
+
+  <script src="/static/js/background.js"></script>
+  <script src="/static/js/portal.js"></script>
+</body>
+</html>
