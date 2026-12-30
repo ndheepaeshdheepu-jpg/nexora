@@ -35,7 +35,7 @@ def db():
         database=os.getenv("MYSQL_DATABASE", "nexora"),
         cursorclass=pymysql.cursors.DictCursor,
         autocommit=True,
-        ssl={"ca": "ca.pem"},
+        **({"ssl": {"ca": "ca.pem"}} if os.getenv("MYSQL_HOST", "localhost") != "localhost" else {}),
     )
 
 
@@ -720,5 +720,6 @@ def ai_pdf_generate():
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)
+
 
 
