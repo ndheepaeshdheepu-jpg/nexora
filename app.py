@@ -1,4 +1,4 @@
-import os
+﻿import os
 import re
 import json
 import base64
@@ -671,7 +671,7 @@ def answer_generate():
 # ---------- end Answer Generator ----------
 
 
-﻿import base64 as _b64
+ï»¿import base64 as _b64
 import json as _json
 import requests as _requests
 
@@ -720,3 +720,4 @@ def ai_pdf_generate():
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)
+
