@@ -35,6 +35,7 @@ def db():
         database=os.getenv("MYSQL_DATABASE", "nexora"),
         cursorclass=pymysql.cursors.DictCursor,
         autocommit=True,
+        ssl={"ca": "ca.pem"},
     )
 
 
@@ -668,6 +669,53 @@ def answer_generate():
     except Exception as e:
         return jsonify({"error": f"Model error: {e}"}), 500
 # ---------- end Answer Generator ----------
+
+
+﻿import base64 as _b64
+import json as _json
+import requests as _requests
+
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+
+
+def gemini_request(parts, json_mode=True):
+    if not GEMINI_API_KEY:
+        raise RuntimeError("GEMINI_API_KEY is missing in the Render Environment settings.")
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
+    body = {"contents": [{"parts": parts}]}
+    if json_mode:
+        body["generationConfig"] = {"responseMimeType": "application/json"}
+    r = _requests.post(url, params={"key": GEMINI_API_KEY}, json=body, timeout=120)
+    if r.status_code != 200:
+        raise RuntimeError(f"Gemini error {r.status_code}: {r.text[:300]}")
+    text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+    return _json.loads(text) if json_mode else text
+
+
+@app.route("/api/faculty/ai/pdf-generate", methods=["POST"])
+@login_required("faculty")
+def ai_pdf_generate():
+    f = next(iter(request.files.values()), None)
+    if not f:
+        return jsonify({"error": "Choose a PDF file first."}), 400
+    data = f.read()
+    if len(data) > MAX_PDF_BYTES:
+        return jsonify({"error": "PDF is too large (max 12 MB)."}), 413
+    count = max(1, min(int(request.form.get("count", 5)), 20))
+    difficulty = request.form.get("difficulty", "medium")
+    prompt = (f"Read this PDF and write {count} {difficulty} exam questions based only on its content. "
+              'Return a JSON object with key "questions": a list where each item has '
+              '"question" (string), "options" (list of 4 strings), "answer" (the correct option text) '
+              'and "explanation" (one short sentence).')
+    try:
+        result = gemini_request([
+            {"inline_data": {"mime_type": "application/pdf", "data": _b64.b64encode(data).decode()}},
+            {"text": prompt},
+        ])
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+    return jsonify({"questions": result.get("questions", [])})
 
 
 if __name__ == "__main__":
